@@ -33,20 +33,22 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       !startsWith(github.event.head_commit.message, 'chore(release):')
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          token: ${{ secrets.RELEASE_TOKEN }}
-
+      # Must run before checkout: with an empty token, actions/checkout dies
+      # with "Input required and not supplied: token" and hides the real cause.
       - name: Fail early if RELEASE_TOKEN is missing
         env:
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           if [ -z "$RELEASE_TOKEN" ]; then
-            echo "::error::RELEASE_TOKEN is not set."
+            echo "::error::RELEASE_TOKEN secret is not set (Contents: Read and write); cannot push the release commit and tag."
             exit 1
           fi
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN }}
 
       - name: Setup Rust
         run: rustup update stable && rustup default stable
